@@ -48,12 +48,24 @@ export function pickDeployment(list: Deployment[], deploymentId: string | undefi
   return list.find((d) => !before.has(d.id));
 }
 
-const Ctx = createContext<{ watch: (t: DeployTarget, before: Set<string>) => void } | null>(null);
+/** A deploy being followed right now, for the menu bar. */
+export interface ActiveDeploy {
+  key: string;
+  site: string;
+  account: { label: string; color: string };
+  href: string;
+}
+
+const Ctx = createContext<{
+  watch: (t: DeployTarget, before: Set<string>) => void;
+  active: ActiveDeploy[];
+} | null>(null);
 
 export function DeployWatcherProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [active, setActive] = useState<ActiveDeploy[]>([]);
   const watching = useRef(new Set<string>());
   const nextId = useRef(1);
 
@@ -78,6 +90,7 @@ export function DeployWatcherProvider({ children }: { children: ReactNode }) {
       watching.current.add(key);
       const started = Date.now();
       const href = `/accounts/${t.ref.accountId}/orgs/${t.ref.org}/servers/${t.ref.serverId}/sites/${t.ref.siteId}/deployments`;
+      setActive((a) => [...a, { key, site: t.site, account: t.account, href }]);
 
       void (async () => {
         try {
@@ -109,6 +122,7 @@ export function DeployWatcherProvider({ children }: { children: ReactNode }) {
           }
         } finally {
           watching.current.delete(key);
+          setActive((a) => a.filter((x) => x.key !== key));
         }
       })();
     },
@@ -116,7 +130,7 @@ export function DeployWatcherProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <Ctx.Provider value={{ watch }}>
+    <Ctx.Provider value={{ watch, active }}>
       {children}
       <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2">
         {toasts.map((t) => (

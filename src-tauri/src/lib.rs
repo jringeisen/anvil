@@ -8,6 +8,7 @@ mod site_commands;
 mod ssh_commands;
 mod ssh_identity;
 mod terminal;
+mod tray;
 mod store;
 
 use tauri::Manager;
@@ -17,15 +18,19 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let store = store::Store::open(&dir.join("anvil.sqlite3"))?;
             app.manage(commands::AppState::new(store));
             app.manage(ssh_commands::SshState::new(dir));
+            tray::setup(app)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            tray::show_main_window,
             commands::list_accounts,
             commands::add_account,
             commands::update_account,
@@ -86,6 +91,15 @@ pub fn run() {
             ssh_commands::terminal_close,
             ssh_commands::open_in_terminal_app,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // Clicking the Dock icon brings back a window hidden to the menu bar.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = event {
+                tray::show_main(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }

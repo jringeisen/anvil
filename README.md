@@ -26,3 +26,31 @@ cd src-tauri && cargo test   # Rust unit tests (Forge client, store, site paths)
 
 ## Dependencies
 Always use the latest stable versions. Add packages with `npm install <pkg>@latest` and `cargo add <crate>`. Run `npm outdated` and `cargo update` after each milestone.
+
+## Releasing
+
+Releases are built, signed with a Developer ID certificate, notarized and
+published to [GitHub Releases](https://github.com/jringeisen/anvil/releases) from
+a Mac, so signing secrets stay in the local Keychain:
+
+```sh
+scripts/release.sh 0.2.0 "What changed"
+```
+
+One-time setup (the script explains anything missing):
+
+- A "Developer ID Application" certificate in your login keychain.
+- Notarization credentials: an [app-specific password](https://account.apple.com) stored with
+  `security add-generic-password -s anvil-notarization -a "<Apple ID email>" -w`.
+- The updater signing key at `~/.tauri/anvil-updater.key`, with its password in the
+  Keychain item `anvil-updater-key-password`. **Back this key up**: installed copies
+  only accept updates signed with it.
+
+Installed copies check `releases/latest/download/latest.json` shortly after launch and
+every 6 hours, and offer "Install and restart" when a newer version is published.
+
+## Menu bar
+
+Anvil keeps an icon in the menu bar showing deploys in progress (with a count next
+to the icon), clients, search and update checks. Closing the window hides Anvil to
+the menu bar so deploys keep being watched; quit with ⌘Q or "Quit Anvil".
