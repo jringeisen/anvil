@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { shouldPersist } from "./lib/persist";
 import { createHashRouter, Navigate, RouterProvider } from "react-router";
 import "./index.css";
 import { Layout } from "./routes/Layout";
@@ -12,6 +15,12 @@ import { Overview } from "./routes/server/Overview";
 import { Services } from "./routes/server/Services";
 import { Php } from "./routes/server/Php";
 import { Updates } from "./routes/server/Updates";
+import { Processes } from "./routes/server/resources/Processes";
+import { Scheduler } from "./routes/server/resources/Scheduler";
+import { Databases } from "./routes/server/resources/Databases";
+import { Backups } from "./routes/server/resources/Backups";
+import { Monitoring } from "./routes/server/resources/Monitoring";
+import { Firewall } from "./routes/server/resources/Firewall";
 import { Recipes } from "./routes/Recipes";
 import { Explorer } from "./routes/Explorer";
 import { AccountSettings } from "./routes/AccountSettings";
@@ -31,6 +40,15 @@ const queryClient = new QueryClient({
     },
   },
 });
+// Lists that are persisted between launches must stay in memory long enough to
+// be saved; everything else (env files, logs) keeps the short default lifetime.
+for (const root of ["orgs", "servers", "server"]) {
+  queryClient.setQueryDefaults([root], { gcTime: 24 * 60 * 60_000 });
+}
+
+// Restore server/site lists on launch so the app opens instantly; they then
+// refresh in the background. Only lists are kept, never env files or logs.
+const persister = createSyncStoragePersister({ storage: window.localStorage, key: "anvil-query-cache" });
 
 const router = createHashRouter([
   {
@@ -49,6 +67,12 @@ const router = createHashRouter([
           { path: "services", element: <Services /> },
           { path: "php", element: <Php /> },
           { path: "updates", element: <Updates /> },
+          { path: "processes", element: <Processes /> },
+          { path: "scheduler", element: <Scheduler /> },
+          { path: "databases", element: <Databases /> },
+          { path: "backups", element: <Backups /> },
+          { path: "monitoring", element: <Monitoring /> },
+          { path: "firewall", element: <Firewall /> },
         ],
       },
       { path: "accounts/:accountId/orgs/:org/recipes", element: <Recipes /> },
@@ -73,8 +97,17 @@ const router = createHashRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        maxAge: 24 * 60 * 60_000,
+        // Bump when cached shapes change so stale data from an older build is discarded.
+        buster: "1",
+        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && shouldPersist(q.queryKey) },
+      }}
+    >
       <RouterProvider router={router} />
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   </StrictMode>,
 );

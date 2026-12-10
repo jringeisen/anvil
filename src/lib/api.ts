@@ -151,6 +151,28 @@ export type ServerEvent = Resource<{
   updated_at?: string;
 }>;
 
+export interface SearchItem {
+  accountId: number;
+  org: string;
+  kind: "server" | "site";
+  id: string;
+  serverId: string;
+  name: string;
+  detail?: string | null;
+}
+
+export type ResourceKind =
+  | "background-processes"
+  | "scheduled-jobs"
+  | "databases"
+  | "database-users"
+  | "backups"
+  | "monitors"
+  | "firewall-rules";
+
+/** Attributes vary per kind; screens read the fields they know. */
+export type AnyResource = Resource<Record<string, unknown>>;
+
 export interface OsUpdateRecipe {
   name: string;
   script: string;
@@ -223,6 +245,31 @@ export const api = {
   osUpdateRecipe: (accountId: number, org: string) => invoke<OsUpdateRecipe>("os_update_recipe", { accountId, org }),
   runOsUpdate: (accountId: number, org: string, serverIds: string[]) =>
     invoke<string>("run_os_update", { accountId, org, serverList: serverIds }),
+  search: (query: string) => invoke<SearchItem[]>("search", { query }),
+  rebuildSearchIndex: () => invoke<{ items: number; errors: string[] }>("rebuild_search_index"),
+  serverResources: (accountId: number, org: string, serverId: string, kind: ResourceKind) =>
+    invoke<AnyResource[]>("server_resources", { accountId, org, serverId, kind }),
+  createServerResource: (accountId: number, org: string, serverId: string, kind: ResourceKind, body: object) =>
+    invoke<unknown>("create_server_resource", { accountId, org, serverId, kind, body }),
+  updateServerResource: (accountId: number, org: string, serverId: string, kind: ResourceKind, id: string, body: object) =>
+    invoke<unknown>("update_server_resource", { accountId, org, serverId, kind, id, body }),
+  deleteServerResource: (accountId: number, org: string, serverId: string, kind: ResourceKind, id: string) =>
+    invoke<void>("delete_server_resource", { accountId, org, serverId, kind, id }),
+  serverResourceAction: (accountId: number, org: string, serverId: string, kind: ResourceKind, id: string, action: string) =>
+    invoke<void>("server_resource_action", { accountId, org, serverId, kind, id, action }),
+  serverResourceText: (accountId: number, org: string, serverId: string, kind: ResourceKind, id: string) =>
+    invoke<string>("server_resource_text", { accountId, org, serverId, kind, id }),
+  syncDatabases: (accountId: number, org: string, serverId: string) =>
+    invoke<void>("sync_databases", { accountId, org, serverId }),
+  backupInstances: (accountId: number, org: string, serverId: string, configId: string) =>
+    invoke<AnyResource[]>("backup_instances", { accountId, org, serverId, configId }),
+  runBackup: (accountId: number, org: string, serverId: string, configId: string) =>
+    invoke<void>("run_backup", { accountId, org, serverId, configId }),
+  restoreBackup: (accountId: number, org: string, serverId: string, configId: string, backupId: string, databaseId: number) =>
+    invoke<void>("restore_backup", { accountId, org, serverId, configId, backupId, databaseId }),
+  deleteBackup: (accountId: number, org: string, serverId: string, configId: string, backupId: string) =>
+    invoke<void>("delete_backup", { accountId, org, serverId, configId, backupId }),
+  storageProviders: (accountId: number, org: string) => invoke<AnyResource[]>("storage_providers", { accountId, org }),
   sshIdentity: () => invoke<SshIdentity>("ssh_identity"),
   sshKeyStatus: (accountId: number, org: string, serverId: string) =>
     invoke<SshKeyStatus>("ssh_key_status", { accountId, org, serverId }),

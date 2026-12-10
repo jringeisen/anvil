@@ -8,6 +8,12 @@ const TABS = [
   { to: "services", label: "Services" },
   { to: "php", label: "PHP" },
   { to: "updates", label: "Updates" },
+  { to: "processes", label: "Processes" },
+  { to: "scheduler", label: "Scheduler" },
+  { to: "databases", label: "Databases" },
+  { to: "backups", label: "Backups" },
+  { to: "monitoring", label: "Monitoring" },
+  { to: "firewall", label: "Firewall" },
 ];
 
 export function ServerLayout() {
@@ -36,13 +42,13 @@ export function ServerLayout() {
           </p>
         </header>
       )}
-      <nav className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
+      <nav className="flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800">
         {TABS.map((t) => (
           <NavLink
             key={t.to}
             to={t.to}
             className={({ isActive }) =>
-              `-mb-px border-b-2 px-3 py-2 text-sm ${
+              `-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${
                 isActive
                   ? "border-zinc-900 font-medium dark:border-zinc-100"
                   : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"

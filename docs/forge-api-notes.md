@@ -68,6 +68,24 @@ Status column:
 - **Recipe runs** return 202 with no body. Runs appear in `GET recipes/{id}/runs`, which includes `server_id`, `status` and `output`.
 - **OS updates:** Anvil keeps a root recipe named `Anvil: Update OS packages` in each org and rewrites its script when it differs. The script prints `ANVIL_REBOOT_REQUIRED` if `/var/run/reboot-required` exists.
 
+## Server resources (from spec, not yet live-verified)
+All of these are under `orgs/{org}/servers/{id}/`. A 403 on these screens names the missing scope.
+
+| Screen | Path | List | Create / act | Delete |
+|---|---|---|---|---|
+| Processes | `background-processes` (+ `/{id}/actions`, `/{id}/log`) | server:view | server:create-daemons (also log) | server:delete-daemons |
+| Scheduler | `scheduled-jobs` (+ `/{id}/output`) | server:view | server:create-schedulers | server:delete-schedulers |
+| Databases | `database/schemas` (+ `/synchronizations`) | server:view | server:create-databases | server:delete-databases |
+| DB users | `database/users` | server:view | server:create-databases | server:delete-databases |
+| Backups | `database/backups` (+ `/{id}/instances`, `/instances/{b}/restores`) | server:view | server:create-backups (also instance list) | server:delete-backups |
+| Monitors | `monitors` | server:view | server:create-monitors | server:delete-monitors |
+| Firewall | `firewall-rules` | server:manage-network | server:manage-network | server:manage-network |
+
+- Storage providers (backup destinations): `orgs/{org}/storage-providers`, needs `storage:manage`.
+- **Database users carry no access info.** The resource has only name, status and timestamps. A PUT with `database_ids` therefore *replaces* access, so Anvil sends it only when "Replace database access" is ticked.
+- Only background processes, database users and backup configs support PUT. Everything else is delete and re-create.
+- Background processes have no `name` attribute in responses (it is accepted on create).
+
 ## Server events (LIVE, 2026-12-10)
 - `GET servers/{id}/events?sort=-created_at&page[size]=10` returns `{description, ran_as, created_at, updated_at}` and has no status field.
 - A service action, such as restarting nginx, produces one event (`"Restarting Nginx"`, `ran_as: root`) about 4 seconds after the request.

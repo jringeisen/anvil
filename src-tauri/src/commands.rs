@@ -153,7 +153,9 @@ pub async fn list_orgs(state: State<'_, AppState>, account_id: i64) -> CmdResult
 #[tauri::command]
 pub async fn list_servers(state: State<'_, AppState>, account_id: i64, org: String) -> CmdResult<Vec<Server>> {
     let path = format!("orgs/{}/servers", seg(&org)?);
-    state.client(account_id)?.get_all(&path).await.map_err(forge)
+    let servers: Vec<Server> = state.client(account_id)?.get_all(&path).await.map_err(forge)?;
+    crate::search::index(&state, account_id, &org, "server", None, &crate::search::server_items(account_id, &org, &servers));
+    Ok(servers)
 }
 
 #[tauri::command]
@@ -175,7 +177,10 @@ pub async fn list_sites(
     server_id: String,
 ) -> CmdResult<Vec<Site>> {
     let path = format!("orgs/{}/servers/{}/sites", seg(&org)?, seg(&server_id)?);
-    state.client(account_id)?.get_all(&path).await.map_err(forge)
+    let sites: Vec<Site> = state.client(account_id)?.get_all(&path).await.map_err(forge)?;
+    let items = crate::search::site_items(account_id, &org, Some(&server_id), &sites);
+    crate::search::index(&state, account_id, &org, "site", Some(&server_id), &items);
+    Ok(sites)
 }
 
 /// Dev-only API explorer used to verify endpoint shapes against a real token.

@@ -182,10 +182,20 @@ impl Client {
 
     /// GET every page of a cursor-paginated collection.
     pub async fn get_all<T: DeserializeOwned>(&self, path: &str) -> Result<Vec<T>, ForgeError> {
+        self.get_all_query(path, &[]).await
+    }
+
+    /// Every page of a list, with extra query parameters (e.g. `include`).
+    pub async fn get_all_query<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        extra: &[(&str, String)],
+    ) -> Result<Vec<T>, ForgeError> {
         let mut out = Vec::new();
         let mut cursor: Option<String> = None;
         loop {
             let mut query = vec![("page[size]", PAGE_SIZE.to_string())];
+            query.extend(extra.iter().cloned());
             if let Some(c) = &cursor {
                 query.push(("page[cursor]", c.clone()));
             }

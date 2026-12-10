@@ -1,5 +1,7 @@
 mod commands;
 mod forge;
+mod resource_commands;
+mod search;
 mod secrets;
 mod server_commands;
 mod site_commands;
@@ -14,6 +16,7 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -60,6 +63,20 @@ pub fn run() {
             server_commands::recipe_runs,
             server_commands::os_update_recipe,
             server_commands::run_os_update,
+            resource_commands::server_resources,
+            resource_commands::create_server_resource,
+            resource_commands::update_server_resource,
+            resource_commands::delete_server_resource,
+            resource_commands::server_resource_action,
+            resource_commands::server_resource_text,
+            resource_commands::sync_databases,
+            resource_commands::backup_instances,
+            resource_commands::run_backup,
+            resource_commands::restore_backup,
+            resource_commands::delete_backup,
+            resource_commands::storage_providers,
+            search::search,
+            search::rebuild_search_index,
             ssh_commands::ssh_identity,
             ssh_commands::ssh_key_status,
             ssh_commands::authorize_ssh_key,

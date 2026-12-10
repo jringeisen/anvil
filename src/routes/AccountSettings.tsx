@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { belongsToAccount } from "../lib/persist";
 import { useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Account } from "../lib/api";
@@ -108,6 +109,8 @@ function RemoveAccountModal({ account, onClose }: { account: Account; onClose: (
   const remove = useMutation({
     mutationFn: () => api.removeAccount(account.id),
     onSuccess: () => {
+      // Drop everything cached for this client, including what's kept between launches.
+      qc.removeQueries({ predicate: (q) => belongsToAccount(q.queryKey, account.id) });
       qc.invalidateQueries({ queryKey: ["accounts"] });
       navigate("/");
     },

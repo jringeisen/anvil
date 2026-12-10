@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
@@ -6,6 +6,8 @@ import { ACCOUNT_COLORS, Button, ErrorBox, Field, Input, Modal } from "../compon
 import { TerminalProvider, useTerminals } from "../terminal/sessions";
 import { TerminalDock } from "../terminal/TerminalDock";
 import { ActivityProvider } from "../components/useActionTracker";
+import { DeployWatcherProvider, useNotificationPermission } from "../components/DeployWatcher";
+import { CommandPalette } from "../components/CommandPalette";
 
 export function useAccounts() {
   return useQuery({ queryKey: ["accounts"], queryFn: api.listAccounts, staleTime: Infinity });
@@ -21,7 +23,9 @@ export function Layout() {
   return (
     <TerminalProvider>
       <ActivityProvider>
-        <Shell />
+        <DeployWatcherProvider>
+          <Shell />
+        </DeployWatcherProvider>
       </ActivityProvider>
     </TerminalProvider>
   );
@@ -33,10 +37,32 @@ function Shell() {
   const onTerminals = useLocation().pathname === "/terminals";
   const current = useCurrentAccount();
   const [adding, setAdding] = useState(false);
+  const [searching, setSearching] = useState(false);
+  useNotificationPermission();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !onTerminals) {
+        e.preventDefault();
+        setSearching((s) => !s);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onTerminals]);
 
   return (
     <div className="flex h-full">
       <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-100/80 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <div className="px-2 pt-3">
+          <button
+            onClick={() => setSearching(true)}
+            className="flex w-full items-center justify-between rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-500 hover:text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:text-zinc-200"
+          >
+            <span>Search…</span>
+            <kbd className="font-sans text-xs">⌘K</kbd>
+          </button>
+        </div>
         <div className="px-4 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">Clients</div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2">
           {accounts.map((a) => (
@@ -92,6 +118,7 @@ function Shell() {
       </main>
 
       {adding && <AddAccountModal onClose={() => setAdding(false)} />}
+      {searching && <CommandPalette onClose={() => setSearching(false)} />}
     </div>
   );
 }

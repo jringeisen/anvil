@@ -4,14 +4,16 @@ import { api, deploymentInProgress, type Deployment } from "../../lib/api";
 import { siteKey, useSite } from "./context";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { Button, ErrorBox, Loading, StatusPill, duration, formatDate } from "../../components/ui";
+import { useDeployWatcher } from "../../components/DeployWatcher";
 
 // Polling budget: Forge allows 60 requests/minute. While a deploy runs we poll
 // the list and the open log every 4s (~30/min); nothing is polled otherwise.
 const POLL_MS = 4000;
 
 export function Deployments() {
-  const { ref, target, site } = useSite();
+  const { ref, target, site, account } = useSite();
   const qc = useQueryClient();
+  const watcher = useDeployWatcher();
   const [confirming, setConfirming] = useState<"deploy" | "reset" | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -20,7 +22,9 @@ export function Deployments() {
     queryFn: () => api.listDeployments(ref!),
     enabled: !!ref,
     refetchInterval: (q) =>
-      (q.state.data as Deployment[] | undefined)?.some((d) => deploymentInProgress(d.attributes.status)) ? POLL_MS : false,
+      (q.state.data as Deployment[] | undefined)?.some((d) => deploymentInProgress(d.attributes.status))
+        ? POLL_MS
+        : false,
   });
 
   const anyRunning = deployments.data?.some((d) => deploymentInProgress(d.attributes.status));
@@ -34,11 +38,23 @@ export function Deployments() {
   }, [anyRunning, qc, ref]);
 
   const deploy = useMutation({
-    mutationFn: () => api.deploySite(ref!),
-    onSuccess: (res) => {
+    mutationFn: async () => {
+      // Snapshot existing deployments so the watcher can recognise the new one
+      // (only trusted if the list had loaded).
+      const before = deployments.data ? new Set(deployments.data.map((d) => d.id)) : null;
+      return { res: await api.deploySite(ref!), before };
+    },
+    onSuccess: ({ res, before }) => {
       setConfirming(null);
-      const id = (res as { data?: { id?: string } } | null)?.data?.id;
-      if (id) setSelected(String(id));
+      const raw = (res as { data?: { id?: string | number } } | null)?.data?.id;
+      const id = raw == null ? undefined : String(raw);
+      if (id) setSelected(id);
+      if (ref && account && (id || before)) {
+        watcher.watch(
+          { ref, site: site.data?.attributes.name ?? ref.siteId, account, deploymentId: id },
+          before ?? new Set(),
+        );
+      }
       qc.invalidateQueries({ queryKey: siteKey(ref, "deployments") });
     },
   });
@@ -87,7 +103,9 @@ export function Deployments() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{c?.message?.split("\n")[0] || d.attributes.type || "Deployment"}</span>
+                    <span className="truncate font-medium">
+                      {c?.message?.split("\n")[0] || d.attributes.type || "Deployment"}
+                    </span>
                     <StatusPill status={d.attributes.status} />
                   </div>
                   <div className="mt-0.5 text-xs text-zinc-500">
@@ -105,7 +123,9 @@ export function Deployments() {
           {deployments.data?.length === 0 && <li className="px-3 py-4 text-sm text-zinc-500">No deployments yet.</li>}
         </ul>
 
-        {shown && <DeploymentLog deploymentId={shown} running={deploymentInProgress(shownDeployment?.attributes.status)} />}
+        {shown && (
+          <DeploymentLog deploymentId={shown} running={deploymentInProgress(shownDeployment?.attributes.status)} />
+        )}
       </div>
 
       {confirming === "deploy" && (
@@ -133,8 +153,8 @@ export function Deployments() {
           onClose={() => setConfirming(null)}
         >
           <p>
-            Only use this when Forge thinks a deploy is still running but it has stopped. It clears the &quot;deploying&quot;
-            flag; it does not stop a running deploy.
+            Only use this when Forge thinks a deploy is still running but it has stopped. It clears the
+            &quot;deploying&quot; flag; it does not stop a running deploy.
           </p>
         </ConfirmModal>
       )}
