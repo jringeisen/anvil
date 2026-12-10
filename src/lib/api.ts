@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface Account {
   id: number;
@@ -92,6 +92,26 @@ export interface RawResponse {
   body: unknown;
 }
 
+export interface SshIdentity {
+  publicKey: string;
+  fingerprint: string;
+  keyName: string;
+}
+
+export interface SshKeyStatus {
+  keyId: string | null;
+  status: string | null;
+  user: string | null;
+}
+
+/** Which server to connect to, and as whom. Host and port are looked up from Forge in Rust. */
+export interface SshTargetRef {
+  accountId: number;
+  org: string;
+  serverId: string;
+  user: string;
+}
+
 export const orgSlug = (o: Org) => o.attributes.slug ?? o.id;
 
 export const api = {
@@ -125,6 +145,21 @@ export const api = {
   runSiteCommand: (site: SiteRef, command: string) => invoke<void>("run_site_command", { site, command }),
   siteCommandOutput: (site: SiteRef, commandId: string) =>
     invoke<string>("site_command_output", { site, commandId }),
+  sshIdentity: () => invoke<SshIdentity>("ssh_identity"),
+  sshKeyStatus: (accountId: number, org: string, serverId: string) =>
+    invoke<SshKeyStatus>("ssh_key_status", { accountId, org, serverId }),
+  authorizeSshKey: (t: SshTargetRef) => invoke<void>("authorize_ssh_key", { ...t }),
+  terminalOpen: (
+    t: SshTargetRef,
+    cols: number,
+    rows: number,
+    onData: Channel<ArrayBuffer>,
+    onExit: Channel<{ code: number | null }>,
+  ) => invoke<number>("terminal_open", { ...t, cols, rows, onData, onExit }),
+  terminalWrite: (id: number, data: string) => invoke<void>("terminal_write", { id, data }),
+  terminalResize: (id: number, cols: number, rows: number) => invoke<void>("terminal_resize", { id, cols, rows }),
+  terminalClose: (id: number) => invoke<void>("terminal_close", { id }),
+  openInTerminalApp: (t: SshTargetRef) => invoke<void>("open_in_terminal_app", { ...t }),
   apiRequest: (accountId: number, method: string, path: string, body?: unknown) =>
     invoke<RawResponse>("api_request", { accountId, method, path, body: body ?? null }),
 };

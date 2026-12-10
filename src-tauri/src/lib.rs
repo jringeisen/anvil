@@ -2,6 +2,9 @@ mod commands;
 mod forge;
 mod secrets;
 mod site_commands;
+mod ssh_commands;
+mod ssh_identity;
+mod terminal;
 mod store;
 
 use tauri::Manager;
@@ -15,6 +18,7 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let store = store::Store::open(&dir.join("anvil.sqlite3"))?;
             app.manage(commands::AppState::new(store));
+            app.manage(ssh_commands::SshState::new(dir));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -41,6 +45,14 @@ pub fn run() {
             site_commands::list_site_commands,
             site_commands::run_site_command,
             site_commands::site_command_output,
+            ssh_commands::ssh_identity,
+            ssh_commands::ssh_key_status,
+            ssh_commands::authorize_ssh_key,
+            ssh_commands::terminal_open,
+            ssh_commands::terminal_write,
+            ssh_commands::terminal_resize,
+            ssh_commands::terminal_close,
+            ssh_commands::open_in_terminal_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, phpLabel } from "../lib/api";
 import { useCurrentAccount } from "./Layout";
 import { ErrorBox, Loading, StatusPill } from "../components/ui";
+import { SshPanel } from "./SshPanel";
 
 export function ServerDetail() {
   const account = useCurrentAccount();
@@ -42,6 +43,8 @@ export function ServerDetail() {
           </p>
         </header>
       )}
+
+      {server.data && <SshPanel account={account} org={org} server={server.data} />}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-zinc-500">Sites</h2>

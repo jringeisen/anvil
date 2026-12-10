@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { ACCOUNT_COLORS, Button, ErrorBox, Field, Input, Modal } from "../components/ui";
+import { TerminalProvider, useTerminals } from "../terminal/sessions";
+import { TerminalDock } from "../terminal/TerminalDock";
 
 export function useAccounts() {
   return useQuery({ queryKey: ["accounts"], queryFn: api.listAccounts, staleTime: Infinity });
@@ -15,7 +17,17 @@ export function useCurrentAccount() {
 }
 
 export function Layout() {
+  return (
+    <TerminalProvider>
+      <Shell />
+    </TerminalProvider>
+  );
+}
+
+function Shell() {
   const { data: accounts = [] } = useAccounts();
+  const { sessions } = useTerminals();
+  const onTerminals = useLocation().pathname === "/terminals";
   const current = useCurrentAccount();
   const [adding, setAdding] = useState(false);
 
@@ -42,6 +54,21 @@ export function Layout() {
           ))}
           {accounts.length === 0 && <p className="px-2 py-1 text-sm text-zinc-500">No clients yet.</p>}
         </nav>
+        {sessions.length > 0 && (
+          <div className="px-2 pb-1">
+            <NavLink
+              to="/terminals"
+              className={({ isActive }) =>
+                `flex items-center justify-between rounded-md px-2 py-1.5 text-sm ${
+                  isActive ? "bg-white font-medium shadow-sm dark:bg-zinc-800" : "hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60"
+                }`
+              }
+            >
+              <span>Terminals</span>
+              <span className="rounded-full bg-zinc-200 px-1.5 text-xs dark:bg-zinc-700">{sessions.length}</span>
+            </NavLink>
+          </div>
+        )}
         <div className="border-t border-zinc-200 p-2 dark:border-zinc-800">
           <Button variant="ghost" className="w-full justify-center" onClick={() => setAdding(true)}>
             + Add client
@@ -52,8 +79,12 @@ export function Layout() {
       <main className="flex min-w-0 flex-1 flex-col">
         {/* The client colour stays visible so it is always clear whose infrastructure is on screen. */}
         <div className="h-1 shrink-0" style={{ background: current?.color ?? "transparent" }} />
-        <div className="flex-1 overflow-y-auto">
+        <div className={`flex-1 overflow-y-auto ${onTerminals ? "hidden" : ""}`}>
           <Outlet />
+        </div>
+        {/* Always mounted so SSH sessions survive navigation. */}
+        <div className={onTerminals ? "min-h-0 flex-1" : "hidden"}>
+          <TerminalDock visible={onTerminals} />
         </div>
       </main>
 

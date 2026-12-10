@@ -48,6 +48,8 @@ const router = createHashRouter([
         ],
       },
       { path: "accounts/:accountId/settings", element: <AccountSettings /> },
+      // Rendered by Layout's always-mounted terminal dock.
+      { path: "terminals", element: null },
       { path: "accounts/:accountId/explorer", element: <Explorer /> },
     ],
   },
