@@ -26,7 +26,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "app",
+      "dmg"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -34,6 +37,20 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "category": "DeveloperTool"
+    "category": "DeveloperTool",
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "hardenedRuntime": true,
+      "entitlements": "Entitlements.plist"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM0NTEyQjZGRUEzNzc5NTYKUldSV2VUZnFieXRSeEtQQ21wUEw4TERHQWNoa0k1bW44bGM5WVNBdEhDeXBCZFMzS0lweVJNNGIK",
+      "endpoints": [
+        "https://github.com/jringeisen/anvil/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

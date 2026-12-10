@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
@@ -6,7 +7,9 @@ import { ACCOUNT_COLORS, Button, ErrorBox, Field, Input, Modal } from "../compon
 import { TerminalProvider, useTerminals } from "../terminal/sessions";
 import { TerminalDock } from "../terminal/TerminalDock";
 import { ActivityProvider } from "../components/useActionTracker";
-import { DeployWatcherProvider, useNotificationPermission } from "../components/DeployWatcher";
+import { DeployWatcherProvider, useDeployWatcher, useNotificationPermission } from "../components/DeployWatcher";
+import { UpdateBanner, UpdateProvider, useUpdates } from "../lib/updates";
+import { useTrayMenu } from "../lib/tray";
 import { CommandPalette } from "../components/CommandPalette";
 
 export function useAccounts() {
@@ -24,7 +27,9 @@ export function Layout() {
     <TerminalProvider>
       <ActivityProvider>
         <DeployWatcherProvider>
-          <Shell />
+          <UpdateProvider>
+            <Shell />
+          </UpdateProvider>
         </DeployWatcherProvider>
       </ActivityProvider>
     </TerminalProvider>
@@ -39,6 +44,17 @@ function Shell() {
   const [adding, setAdding] = useState(false);
   const [searching, setSearching] = useState(false);
   useNotificationPermission();
+  const navigate = useNavigate();
+  const { active } = useDeployWatcher();
+  const updates = useUpdates();
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    getVersion().then(setVersion, () => {});
+  }, []);
+  const openSearch = useCallback(() => setSearching(true), []);
+  const { checkNow } = updates;
+  const checkUpdates = useCallback(() => void checkNow(true), [checkNow]);
+  useTrayMenu({ accounts, deploys: active, navigate, onSearch: openSearch, onCheckUpdates: checkUpdates });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -102,12 +118,23 @@ function Shell() {
           <Button variant="ghost" className="w-full justify-center" onClick={() => setAdding(true)}>
             + Add client
           </Button>
+          <div className="mt-1 flex items-center justify-between px-2 text-[11px] text-zinc-500">
+            <span>Anvil {version}</span>
+            <button
+              className="hover:text-zinc-800 disabled:opacity-50 dark:hover:text-zinc-200"
+              disabled={updates.state.phase === "checking" || updates.state.phase === "installing"}
+              onClick={checkUpdates}
+            >
+              {updates.state.phase === "checking" ? "Checking…" : "Check for updates"}
+            </button>
+          </div>
         </div>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
         {/* The client colour stays visible so it is always clear whose infrastructure is on screen. */}
         <div className="h-1 shrink-0" style={{ background: current?.color ?? "transparent" }} />
+        <UpdateBanner />
         <div className={`flex-1 overflow-y-auto ${onTerminals ? "hidden" : ""}`}>
           <Outlet />
         </div>
