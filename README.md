@@ -54,3 +54,7 @@ every 6 hours, and offer "Install and restart" when a newer version is published
 Anvil keeps an icon in the menu bar showing deploys in progress (with a count next
 to the icon), clients, search and update checks. Closing the window hides Anvil to
 the menu bar so deploys keep being watched; quit with ⌘Q or "Quit Anvil".
+
+## License
+
+[MIT](LICENSE)
