@@ -1,6 +1,7 @@
 mod commands;
 mod forge;
 mod secrets;
+mod server_commands;
 mod site_commands;
 mod ssh_commands;
 mod ssh_identity;
@@ -45,6 +46,20 @@ pub fn run() {
             site_commands::list_site_commands,
             site_commands::run_site_command,
             site_commands::site_command_output,
+            server_commands::server_action,
+            server_commands::service_action,
+            server_commands::server_events,
+            server_commands::server_event_output,
+            server_commands::php_overview,
+            server_commands::install_php,
+            server_commands::set_php_default,
+            server_commands::list_recipes,
+            server_commands::save_recipe,
+            server_commands::delete_recipe,
+            server_commands::run_recipe,
+            server_commands::recipe_runs,
+            server_commands::os_update_recipe,
+            server_commands::run_os_update,
             ssh_commands::ssh_identity,
             ssh_commands::ssh_key_status,
             ssh_commands::authorize_ssh_key,

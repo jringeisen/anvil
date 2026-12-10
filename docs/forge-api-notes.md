@@ -58,6 +58,21 @@ Status column:
 - **SSH key:** the body is `{name, key, user}`. Anvil will register its key for `forge`.
 - **Buckets:** the spec has **no** bucket endpoints. Only the `resources:*-buckets` scopes exist. These org paths also failed live: `buckets`, `resources/buckets`, `object-storage`, `storage/buckets`. Buckets stay deferred, with a "Manage in Forge" link, until Forge publishes the endpoints. When it does, re-download the spec and search it for `bucket`.
 
+## Action values (from the spec's enums)
+- **Server** `POST servers/{id}/actions`: `reboot` or `power-cycle`.
+- **Services:** `reboot` means restart.
+  - nginx, mysql and postgres accept `reboot` or `stop`.
+  - redis and supervisor accept `reboot` only.
+  - php accepts `reboot` or `reload`, plus a `version` such as `php84`.
+- **PHP** installs use ids like `php84`. CLI and site defaults are set with `PUT php/{cli,site}-version {php_version: "8.4"}`.
+- **Recipe runs** return 202 with no body. Runs appear in `GET recipes/{id}/runs`, which includes `server_id`, `status` and `output`.
+- **OS updates:** Anvil keeps a root recipe named `Anvil: Update OS packages` in each org and rewrites its script when it differs. The script prints `ANVIL_REBOOT_REQUIRED` if `/var/run/reboot-required` exists.
+
+## Server events (LIVE, 2026-12-10)
+- `GET servers/{id}/events?sort=-created_at&page[size]=10` returns `{description, ran_as, created_at, updated_at}` and has no status field.
+- A service action, such as restarting nginx, produces one event (`"Restarting Nginx"`, `ran_as: root`) about 4 seconds after the request.
+- That event is **never updated**: `updated_at` stays equal to `created_at`, and `GET events/{id}/output` stays `""`.
+- So Anvil treats the new event appearing as completion. It means Forge ran the command on the server.
+
 ## Open questions
-- [ ] The allowed `action` values for `ServerActionRequest` and the service actions (see `components.schemas` in the spec).
 - [ ] The `X-RateLimit-Reset` format.

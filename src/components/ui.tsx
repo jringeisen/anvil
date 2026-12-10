@@ -108,3 +108,12 @@ export function duration(start?: string | null, end?: string | null) {
   if (!(secs >= 0)) return null;
   return secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m ${secs % 60}s`;
 }
+
+export function Spinner({ className = "" }: { className?: string }) {
+  return (
+    <svg className={`size-3.5 animate-spin ${className}`} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+      <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}

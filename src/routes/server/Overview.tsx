@@ -1,49 +1,22 @@
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { api, phpLabel } from "../lib/api";
-import { useCurrentAccount } from "./Layout";
-import { ErrorBox, Loading, StatusPill } from "../components/ui";
+import { api } from "../../lib/api";
+import { serverKey, useServer } from "./context";
 import { SshPanel } from "./SshPanel";
+import { ErrorBox, Loading, StatusPill } from "../../components/ui";
 
-export function ServerDetail() {
-  const account = useCurrentAccount();
-  const { org = "", serverId = "" } = useParams();
-  const server = useQuery({
-    queryKey: ["server", account?.id, org, serverId],
-    queryFn: () => api.getServer(account!.id, org, serverId),
-    enabled: !!account,
-  });
+export function Overview() {
+  const { account, org, serverId, server } = useServer();
   const sites = useQuery({
-    queryKey: ["sites", account?.id, org, serverId],
+    queryKey: serverKey(account?.id, org, serverId, "sites"),
     queryFn: () => api.listSites(account!.id, org, serverId),
     enabled: !!account,
   });
-
   if (!account) return <Loading />;
-  const attrs = server.data?.attributes;
+  const base = `/accounts/${account.id}/orgs/${org}/servers/${serverId}`;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="text-xs text-zinc-500">
-        <Link className="hover:underline" to={`/accounts/${account.id}/orgs/${org}/servers`}>
-          {account.label} / {org}
-        </Link>{" "}
-        / server
-      </div>
-      <ErrorBox error={server.error} />
-      {server.isLoading && <Loading />}
-      {attrs && (
-        <header>
-          <h1 className="text-lg font-semibold">{attrs.name ?? serverId}</h1>
-          <p className="text-xs text-zinc-500">
-            <span className="font-mono">{attrs.ip_address}</span>
-            {[attrs.region, `PHP ${phpLabel(attrs.php_version)}`, attrs.ubuntu_version && `Ubuntu ${attrs.ubuntu_version}`, attrs.database_type]
-              .filter(Boolean)
-              .map((x) => ` · ${x}`)}
-          </p>
-        </header>
-      )}
-
+    <div className="space-y-6">
       {server.data && <SshPanel account={account} org={org} server={server.data} />}
 
       <section className="space-y-2">
@@ -54,7 +27,7 @@ export function ServerDetail() {
           {sites.data?.map((s) => (
             <li key={s.id}>
               <Link
-                to={`sites/${s.id}/deployments`}
+                to={`${base}/sites/${s.id}/deployments`}
                 className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800"
               >
                 <span className="font-medium">{s.attributes.name ?? s.id}</span>
@@ -69,11 +42,11 @@ export function ServerDetail() {
         </ul>
       </section>
 
-      {attrs && (
+      {server.data && (
         <details className="text-xs">
           <summary className="cursor-pointer text-zinc-500">All server attributes</summary>
           <pre className="mt-2 overflow-x-auto rounded-md bg-zinc-100 p-3 dark:bg-zinc-900">
-            {JSON.stringify(attrs, null, 2)}
+            {JSON.stringify(server.data.attributes, null, 2)}
           </pre>
         </details>
       )}

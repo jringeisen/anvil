@@ -36,6 +36,9 @@ export function Servers() {
               <Button variant="ghost">API explorer</Button>
             </Link>
           )}
+          <Link to={`/accounts/${account.id}/orgs/${org}/recipes`}>
+            <Button variant="ghost">Recipes</Button>
+          </Link>
           <Link to={`/accounts/${account.id}/settings`}>
             <Button variant="ghost">Settings</Button>
           </Link>

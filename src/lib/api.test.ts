@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandInProgress, deploymentInProgress, phpLabel } from "./api";
+import { commandInProgress, deploymentInProgress, phpId, phpLabel } from "./api";
 import { duration } from "../components/ui";
 
 describe("formatting helpers", () => {
@@ -7,6 +7,11 @@ describe("formatting helpers", () => {
     expect(phpLabel("php84")).toBe("8.4");
     expect(phpLabel("php710")).toBe("7.10");
     expect(phpLabel(undefined)).toBe("—");
+  });
+
+  it("converts PHP versions to Forge ids", () => {
+    expect(phpId("8.4")).toBe("php84");
+    expect(phpLabel(phpId("8.5"))).toBe("8.5");
   });
 
   it("formats durations", () => {

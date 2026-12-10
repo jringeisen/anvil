@@ -168,7 +168,12 @@ impl Client {
 
     /// GET a single document and decode its `data` member.
     pub async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T, ForgeError> {
-        let (status, _, text) = self.send(Method::GET, path, &[], None).await?;
+        self.get_query(path, &[]).await
+    }
+
+    /// GET a single document (or one page of a collection) with query parameters.
+    pub async fn get_query<T: DeserializeOwned>(&self, path: &str, query: &[(&str, String)]) -> Result<T, ForgeError> {
+        let (status, _, text) = self.send(Method::GET, path, query, None).await?;
         let text = Self::check(status, text)?;
         let doc: Document<T> =
             serde_json::from_str(&text).map_err(|e| ForgeError::Decode(format!("{path}: {e}")))?;

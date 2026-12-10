@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Account, type Server, type SshTargetRef } from "../lib/api";
-import { ConfirmModal } from "../components/ConfirmModal";
-import { Button, ErrorBox, Input, StatusPill } from "../components/ui";
-import { useTerminals } from "../terminal/sessions";
+import { api, type Account, type Server, type SshTargetRef } from "../../lib/api";
+import { ConfirmModal } from "../../components/ConfirmModal";
+import { Button, ErrorBox, Input, StatusPill } from "../../components/ui";
+import { useTerminals } from "../../terminal/sessions";
 
 /** SSH access to one server: Anvil key status, authorization, and opening sessions. */
 export function SshPanel({ account, org, server }: { account: Account; org: string; server: Server }) {

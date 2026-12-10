@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { ACCOUNT_COLORS, Button, ErrorBox, Field, Input, Modal } from "../components/ui";
 import { TerminalProvider, useTerminals } from "../terminal/sessions";
 import { TerminalDock } from "../terminal/TerminalDock";
+import { ActivityProvider } from "../components/useActionTracker";
 
 export function useAccounts() {
   return useQuery({ queryKey: ["accounts"], queryFn: api.listAccounts, staleTime: Infinity });
@@ -19,7 +20,9 @@ export function useCurrentAccount() {
 export function Layout() {
   return (
     <TerminalProvider>
-      <Shell />
+      <ActivityProvider>
+        <Shell />
+      </ActivityProvider>
     </TerminalProvider>
   );
 }

@@ -112,6 +112,51 @@ export interface SshTargetRef {
   user: string;
 }
 
+export type ServiceName = "server" | "nginx" | "php" | "mysql" | "postgres" | "redis" | "supervisor";
+export type ServiceActionName = "reboot" | "power-cycle" | "stop" | "reload";
+
+export type PhpVersion = Resource<{
+  version?: string; // "8.4"
+  binary_name?: string; // "php8.4"
+  patch_version?: string | null;
+  package_version?: string | null;
+  status?: string;
+}>;
+
+export interface PhpOverview {
+  versions: PhpVersion[];
+  cli: PhpVersion | null;
+  site: PhpVersion | null;
+}
+
+/** "8.4" -> "php84" */
+export const phpId = (v: string) => `php${v.replace(".", "")}`;
+export const PHP_RELEASES = ["8.5", "8.4", "8.3", "8.2", "8.1", "8.0", "7.4"];
+
+export type Recipe = Resource<{ name?: string; script?: string; user?: string; created_at?: string; updated_at?: string }>;
+
+export type RecipeRun = Resource<{
+  server_id?: number;
+  recipe_id?: number;
+  status?: "waiting" | "running" | "finished" | "failed";
+  output?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+}>;
+
+export type ServerEvent = Resource<{
+  description?: string;
+  ran_as?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}>;
+
+export interface OsUpdateRecipe {
+  name: string;
+  script: string;
+  recipeId: string | null;
+}
+
 export const orgSlug = (o: Org) => o.attributes.slug ?? o.id;
 
 export const api = {
@@ -145,6 +190,39 @@ export const api = {
   runSiteCommand: (site: SiteRef, command: string) => invoke<void>("run_site_command", { site, command }),
   siteCommandOutput: (site: SiteRef, commandId: string) =>
     invoke<string>("site_command_output", { site, commandId }),
+  serverAction: (accountId: number, org: string, serverId: string, action: ServiceActionName) =>
+    invoke<void>("server_action", { accountId, org, serverId, action }),
+  serviceAction: (accountId: number, org: string, serverId: string, service: ServiceName, action: ServiceActionName, version?: string) =>
+    invoke<void>("service_action", { accountId, org, serverId, service, action, version: version ?? null }),
+  serverEvents: (accountId: number, org: string, serverId: string) =>
+    invoke<ServerEvent[]>("server_events", { accountId, org, serverId }),
+  serverEventOutput: (accountId: number, org: string, serverId: string, eventId: string) =>
+    invoke<string>("server_event_output", { accountId, org, serverId, eventId }),
+  phpOverview: (accountId: number, org: string, serverId: string) =>
+    invoke<PhpOverview>("php_overview", { accountId, org, serverId }),
+  installPhp: (accountId: number, org: string, serverId: string, version: string, cliDefault: boolean, siteDefault: boolean) =>
+    invoke<void>("install_php", { accountId, org, serverId, version, cliDefault, siteDefault }),
+  setPhpDefault: (accountId: number, org: string, serverId: string, kind: "cli" | "site", version: string) =>
+    invoke<void>("set_php_default", { accountId, org, serverId, kind, version }),
+  listRecipes: (accountId: number, org: string) => invoke<Recipe[]>("list_recipes", { accountId, org }),
+  saveRecipe: (accountId: number, org: string, recipe: { id?: string; name: string; user: string; script: string }) =>
+    invoke<unknown>("save_recipe", {
+      accountId,
+      org,
+      recipeId: recipe.id ?? null,
+      name: recipe.name,
+      user: recipe.user,
+      script: recipe.script,
+    }),
+  deleteRecipe: (accountId: number, org: string, recipeId: string) =>
+    invoke<void>("delete_recipe", { accountId, org, recipeId }),
+  runRecipe: (accountId: number, org: string, recipeId: string, serverIds: string[]) =>
+    invoke<void>("run_recipe", { accountId, org, recipeId, serverList: serverIds }),
+  recipeRuns: (accountId: number, org: string, recipeId: string) =>
+    invoke<RecipeRun[]>("recipe_runs", { accountId, org, recipeId }),
+  osUpdateRecipe: (accountId: number, org: string) => invoke<OsUpdateRecipe>("os_update_recipe", { accountId, org }),
+  runOsUpdate: (accountId: number, org: string, serverIds: string[]) =>
+    invoke<string>("run_os_update", { accountId, org, serverList: serverIds }),
   sshIdentity: () => invoke<SshIdentity>("ssh_identity"),
   sshKeyStatus: (accountId: number, org: string, serverId: string) =>
     invoke<SshKeyStatus>("ssh_key_status", { accountId, org, serverId }),

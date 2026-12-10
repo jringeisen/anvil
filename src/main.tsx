@@ -7,7 +7,12 @@ import { Layout } from "./routes/Layout";
 import { Welcome } from "./routes/Welcome";
 import { AccountHome } from "./routes/AccountHome";
 import { Servers } from "./routes/Servers";
-import { ServerDetail } from "./routes/ServerDetail";
+import { ServerLayout } from "./routes/server/ServerLayout";
+import { Overview } from "./routes/server/Overview";
+import { Services } from "./routes/server/Services";
+import { Php } from "./routes/server/Php";
+import { Updates } from "./routes/server/Updates";
+import { Recipes } from "./routes/Recipes";
 import { Explorer } from "./routes/Explorer";
 import { AccountSettings } from "./routes/AccountSettings";
 import { SiteDetail } from "./routes/site/SiteDetail";
@@ -35,7 +40,18 @@ const router = createHashRouter([
       { index: true, element: <Welcome /> },
       { path: "accounts/:accountId", element: <AccountHome /> },
       { path: "accounts/:accountId/orgs/:org/servers", element: <Servers /> },
-      { path: "accounts/:accountId/orgs/:org/servers/:serverId", element: <ServerDetail /> },
+      {
+        path: "accounts/:accountId/orgs/:org/servers/:serverId",
+        element: <ServerLayout />,
+        children: [
+          { index: true, element: <Navigate replace to="overview" /> },
+          { path: "overview", element: <Overview /> },
+          { path: "services", element: <Services /> },
+          { path: "php", element: <Php /> },
+          { path: "updates", element: <Updates /> },
+        ],
+      },
+      { path: "accounts/:accountId/orgs/:org/recipes", element: <Recipes /> },
       {
         path: "accounts/:accountId/orgs/:org/servers/:serverId/sites/:siteId",
         element: <SiteDetail />,
