@@ -80,6 +80,10 @@ export function TerminalPane({ session, visible }: { session: TerminalSession; v
           return;
         }
         id = sid;
+        // Resizes while connecting were dropped (no id yet): sync the PTY to the real size now,
+        // or the remote shell wraps lines at the wrong column.
+        fit.fit();
+        void api.terminalResize(sid, term.cols, term.rows);
         setState({ phase: "open", id: sid });
         term.focus();
       })
@@ -98,6 +102,10 @@ export function TerminalPane({ session, visible }: { session: TerminalSession; v
       if (el.offsetParent !== null) fit.fit();
     });
     observer.observe(el);
+    // Glyph metrics can change once the font is ready; refit so cols match what is drawn.
+    void document.fonts.ready.then(() => {
+      if (!disposed && el.offsetParent !== null) fit.fit();
+    });
 
     return () => {
       disposed = true;
