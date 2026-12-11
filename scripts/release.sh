@@ -86,7 +86,8 @@ spctl -a -vv "$BUNDLE/macos/Anvil.app" 2>&1 | grep -q "source=Notarized Develope
 # --- Publish ------------------------------------------------------------------------
 trap - ERR
 git add package.json package-lock.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
-git commit -q -m "Release v$VERSION"
+# The version may already match (e.g. the first release), leaving nothing to commit.
+git diff --cached --quiet || git commit -q -m "Release v$VERSION"
 git tag -a "v$VERSION" -m "Anvil $VERSION"
 git push -q origin main "v$VERSION"
 gh release create "v$VERSION" --repo "$REPO" --title "Anvil $VERSION" --notes "${NOTES:-Anvil $VERSION}" \
