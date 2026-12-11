@@ -7,6 +7,13 @@ A macOS desktop app for managing Laravel Forge accounts belonging to several cli
 - Forge API tokens are kept in the macOS Keychain.
 - All Forge HTTP calls are made from Rust, so tokens never reach the webview.
 
+## Download
+**[Download the latest release](https://github.com/jringeisen/anvil/releases/latest)**, then open the `.dmg` and drag Anvil to Applications.
+
+- Requires macOS 14 or later, on Apple Silicon or Intel (universal build).
+- Signed and notarized by Apple, so it opens without Gatekeeper warnings.
+- Anvil checks for updates itself, so you only download it once.
+
 ## Development
 ```sh
 npm install
